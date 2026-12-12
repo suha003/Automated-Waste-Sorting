@@ -1,92 +1,132 @@
 # Object Detection for Automated Waste Sorting
 
-Object detection for waste sorting. This repository contains the dataset preparation pipeline and training setup for detecting six waste categories in images using YOLO.
+A computer vision project exploring automated waste classification and sorting through object detection and deep metric learning.
 
-## Classes
+The project consists of two assignments that approach automated waste sorting from different perspectives:
 
-| ID | Class |
-|----|-------|
-| 0 | biodegradable |
-| 1 | cardboard |
-| 2 | glass |
-| 3 | metal |
-| 4 | paper |
-| 5 | plastic |
+1. **Waste Detection and Classification:** Identifying, localizing, and classifying multiple waste objects in an image using YOLOv5.
+2. **Deep Metric Learning:** Learning meaningful visual representations of waste objects to identify similarities, retrieve visually similar items, and distinguish between different material categories.
 
-> Verify the ID order matches your `data.yaml`.
+## Project Overview
 
-## Dataset
+The project uses a dataset containing **10,464 images and 74,073 annotated bounding boxes**, covering six waste categories:
 
-- **Name:** GarbageDataset
-- **Size:** 10,464 images with YOLO-format labels
-- **Layout (raw):** flat folders, `GarbageDataset/images/` and `GarbageDataset/labels/`
-- **Source:** [add source / license / link]
+- Biodegradable
+- Cardboard
+- Glass
+- Metal
+- Paper
+- Plastic
 
-## Data Preparation Pipeline
+The dataset was audited for annotation quality, class imbalance, small objects, and probable near-duplicate images before model development.
 
-The prep script turns the raw flat dataset into a clean, split dataset ready for training:
+## Assignment 1: Waste Object Detection
 
-1. **Validate labels**: check that every image has a matching label file and that each line is a valid YOLO annotation (valid class ID, coordinates normalized to [0, 1]).
-2. **Remove near-duplicates**: perceptual hashing (pHash) with a Hamming distance threshold of ≤ 2. This flagged 27 near-duplicate pairs, one image from each pair is dropped.
-3. **Stratified split (70 / 15 / 15)**: train/val/test split using scikit-learn's `train_test_split`, stratified on each image's rarest class so minority classes are represented in every split.
-4. **Generate `data.yaml`**: dataset config with paths and class names for YOLO training.
+Implemented an object detection pipeline using **YOLOv5s (Ultralytics v7.0)** to detect and classify multiple waste objects within an image.
 
-### Output structure
+### Methodology
+- Dataset inspection and annotation validation.
+- Identification of class imbalance and probable near-duplicate images.
+- Reproducible, stratified 70:15:15 train-validation-test split.
+- Image augmentation using flips, brightness and contrast adjustments, blur, and noise.
+- Transfer learning using pretrained YOLOv5s weights.
+- Model training for 40 epochs using a Google Colab T4 GPU.
+- Evaluation using precision, recall, mAP, confusion matrices, and per-class metrics.
+- Qualitative evaluation through prediction visualizations and error analysis.
 
-```
-dataset/
-├── images/
-│   ├── train/
-│   ├── val/
-│   └── test/
-├── labels/
-│   ├── train/
-│   ├── val/
-│   └── test/
-└── data.yaml
-```
+### Dataset Statistics
+| Metric | Value |
+|---|---:|
+| Total images | 10,464 |
+| Bounding boxes | 74,073 |
+| Image resolution | 416 × 416 |
+| Waste categories | 6 |
+| Training images | 7,314 |
+| Validation images | 1,565 |
+| Test images | 1,585 |
 
-### Run
+### Test Results
 
-```bash
-python prepare_dataset.py --src GarbageDataset --dst dataset --seed 42
-```
+| Metric | Score |
+|---|---:|
+| Precision | 0.71 |
+| Recall | 0.55 |
+| mAP@0.5 | 0.621 |
 
-> Replace the script name and arguments with your actual ones.
+Glass achieved the highest per-class average precision (0.685), while cardboard was the weakest (0.535).
 
-## Installation
+The evaluation revealed that the primary challenge was detecting small objects in crowded scenes rather than distinguishing between material categories.
 
-```bash
-git clone [repo-url]
-cd [repo-name]
-pip install -r requirements.txt
-```
+### Detection Results
 
-Main dependencies: `ultralytics`, `scikit-learn`, `imagehash`, `Pillow`, `numpy`.
+The following visualizations demonstrate the model's
+performance on unseen test images.
 
-## Training
+#### Successful Detections
+![Successful detections](results/detection/successful_detections.png)
 
-```bash
-yolo detect train data=dataset/data.yaml model=[yolo-model].pt epochs=[N] imgsz=[640]
-```
+#### Challenging Detection Scenarios
+![Challenging detections](results/detection/challenging_cases.png)
 
-## Results
+#### Training Performance
+![Training curves](results/detection/training_curves.png)
 
-| Model | mAP@50 | mAP@50-95 | Precision | Recall |
-|-------|--------|-----------|-----------|--------|
-| [model] | – | – | – | – |
+#### Confusion Matrix
+![Confusion matrix](results/detection/confusion_matrix.png)
 
-[Add training curves, confusion matrix, and a few sample predictions here.]
+## Assignment 2: Deep Metric Learning
 
-## Notes and Design Decisions
+The second assignment explores visual similarity between waste objects using deep metric learning.
 
-- Grouped splitting was skipped in favor of a leaner pipeline; near-duplicates are removed before the split to limit train/test leakage.
-- Stratification uses scikit-learn on each image's rarest class instead of an iterative-stratification package, to keep dependencies minimal.
+A **ResNet-34 backbone pretrained on ImageNet** is used to generate 128-dimensional feature embeddings for individual waste object crops.
 
-## Author
+### Methodology
+- Object crops resized to 224 × 224 pixels.
+- ResNet-34 feature extraction.
+- 128-dimensional normalized embedding generation.
+- Triplet loss for learning discriminative representations.
+- Balanced batch sampling across all six waste categories.
+- Semi-hard and hard negative mining.
+- Cosine similarity for visual similarity retrieval.
 
-Rahul Kasaragod Vishal, M.Sc. Artificial Intelligence, THWS Würzburg-Schweinfurt
+### Applications
+- Retrieval of visually similar waste objects.
+- Nearest-neighbour-based classification.
+- Clustering and visualization using UMAP or t-SNE.
+- Identifying unfamiliar waste categories for manual review.
 
-## License
+Evaluation metrics include Recall@K, mAP@R, NMI, silhouette score, and AUROC for unseen waste categories.
 
-[Add license. Check the dataset license too.]
+## Key Challenges and Observations
+
+- Significant class imbalance, with biodegradable accounting for approximately 61% of bounding boxes.
+- A large proportion of small objects, making localization challenging.
+- Dense scenes causing missed detections and false positives.
+- Visual similarities between certain materials, such as glass and plastic or paper and cardboard.
+- Probable near-duplicate images requiring careful dataset splitting to reduce data leakage.
+
+## Future Improvements
+
+- Experimenting with higher input resolutions (e.g. 1280 pixels).
+- Extending training duration and evaluating larger detection architectures.
+- Improving detection performance on small and densely packed objects.
+- Investigating annotation noise and mixed-class images.
+- Further evaluating embedding quality and similarity retrieval performance.
+
+## Technologies Used
+
+- Python
+- PyTorch
+- YOLOv5
+- Ultralytics
+- ResNet-34
+- OpenCV
+- NumPy
+- Pandas
+- Matplotlib
+- Scikit-learn
+- UMAP / t-SNE
+
+---
+
+**Project Focus:** Computer Vision | Object Detection | Deep Learning | Transfer Learning | Deep Metric Learning | Image Retrieval
