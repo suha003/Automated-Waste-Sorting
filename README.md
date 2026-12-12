@@ -57,23 +57,6 @@ Glass achieved the highest per-class average precision (0.685), while cardboard 
 
 The evaluation revealed that the primary challenge was detecting small objects in crowded scenes rather than distinguishing between material categories.
 
-### Detection Results
-
-The following visualizations demonstrate the model's
-performance on unseen test images.
-
-#### Successful Detections
-![Successful detections](results/detection/successful_detections.png)
-
-#### Challenging Detection Scenarios
-![Challenging detections](results/detection/challenging_cases.png)
-
-#### Training Performance
-![Training curves](results/detection/training_curves.png)
-
-#### Confusion Matrix
-![Confusion matrix](results/detection/confusion_matrix.png)
-
 ## Assignment 2: Deep Metric Learning
 
 The second assignment explores visual similarity between waste objects using deep metric learning.
